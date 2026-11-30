@@ -1,0 +1,88 @@
+# cleoengine.com on Firebase Hosting.
+#
+#   pull request to main ─► build            (lint, typecheck, vite build; nothing deployed)
+#   push to main / manual ─► build ─► deploy  (the Firebase project's default site, live)
+#
+# The project has three sites: cleoengine.com is this page, on the project's DEFAULT site (firebase.json names no
+# site); studio.cleoengine.com and creator.cleoengine.com are the Engine repository's, on sites it names, so the two
+# repositories never deploy over each other.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  # One deploy at a time, never cancelled half-way; a newer push to a pull request replaces its older build.
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'deploy' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run lint
+      # tsc -b, then vite build: dist/ with the home page, /downloads/ and 404.html. public/media and public/brand
+      # are committed (made locally by npm run media / npm run brand from the Engine repository), so CI needs
+      # neither ffmpeg nor the Engine.
+      - run: npm run build
+
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+
+  deploy:
+    name: Deploy to cleoengine.com
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # For firebase.json, which lives beside the build.
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+
+      # The project lives in the repository's settings, not here: FIREBASE_PROJECT_ID (variable) and
+      # FIREBASE_SERVICE_ACCOUNT (secret, a service account's JSON key), the same two the Engine repository's
+      # release uses. Said plainly when one is missing, rather than as the deploy action's own error.
+      - name: Check the Firebase settings
+        env:
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          [ -n "$PROJECT" ] || { echo "::error title=No Firebase project::set the repository variable FIREBASE_PROJECT_ID"; exit 1; }
+          [ "$HAS_KEY" = true ] || { echo "::error title=No Firebase key::set the repository secret FIREBASE_SERVICE_ACCOUNT"; exit 1; }
+          node -e "const j=require('./firebase.json');if(j.hosting.site||j.hosting.target){console.log('::error title=firebase.json names a site::cleoengine.com is the default site');process.exit(1)}"
+          echo "deploying to the default site of project $PROJECT"
+
+      - name: Deploy to Firebase Hosting
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        # No repoToken: given one, the action first opens a check run, which this workflow's token (contents: read)
+        # may not do; the Engine's first release lost its deploys to that 403. A live deploy has no preview to report.
+        with:
+          entryPoint: .
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          channelId: live
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}

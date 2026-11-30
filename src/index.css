@@ -1,0 +1,298 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Cleo Studio's palette (Engine: applications/app-kit/src/styles/theme.css), deepened for a page. */
+@theme {
+  --color-ink: #07080d;
+  --color-ink-2: #0b0d14;
+  --color-panel: #10121a;
+  --color-panel-2: #161926;
+  --color-primary: #326acc;
+  --color-primary-hover: #3b78e0;
+  --color-glow: #8fb4ff;
+  --color-highlight: #8f8fff;
+  --color-select: #2c2cff;
+  --color-edge: #2d2d77;
+  --color-deep: #180044;
+  --color-fg: #e5e7eb;
+  --color-muted: #9aa4b2;
+  --color-dim: #6b7385;
+
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink font-sans text-fg antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: rgb(50 106 204 / 0.55);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* ---------- Scrollbars ----------
+   A thin glass pill on no track, brighter under the pointer, for the page, the pitch dialog and its text box.
+   Chromium and Safari draw it from the ::-webkit-scrollbar rules. Firefox only has the standard properties,
+   which Chromium would also read and then ignore the pill, so those are set for Firefox alone. */
+
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(143 180 255 / 0.3) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  /* The transparent border insets the pill from the edge; background-clip keeps the colour inside it. */
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-color: rgb(143 180 255 / 0.22);
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  border-width: 2px;
+  background-color: rgb(143 180 255 / 0.45);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: rgb(143 180 255 / 0.65);
+}
+
+/* ---------- Text ---------- */
+
+.text-gradient {
+  background: linear-gradient(100deg, #b9d0ff 0%, var(--color-glow) 30%, var(--color-highlight) 65%, #c9b8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.eyebrow {
+  @apply font-mono text-[11px] font-medium uppercase tracking-[0.28em] text-glow;
+}
+
+/* ---------- Backgrounds ---------- */
+
+.bg-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+          mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+}
+
+.bg-aurora {
+  background:
+    radial-gradient(60% 50% at 50% 0%, rgb(50 106 204 / 0.35), transparent 70%),
+    radial-gradient(40% 40% at 15% 20%, rgb(44 44 255 / 0.18), transparent 70%),
+    radial-gradient(40% 40% at 85% 25%, rgb(143 143 255 / 0.16), transparent 70%),
+    radial-gradient(70% 60% at 50% 100%, rgb(24 0 68 / 0.6), transparent 70%);
+}
+
+.hairline {
+  background: linear-gradient(90deg, transparent, rgb(143 180 255 / 0.35), transparent);
+  height: 1px;
+}
+
+/* ---------- Cards ---------- */
+
+.glass {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0.015));
+  border: 1px solid rgb(255 255 255 / 0.08);
+  -webkit-backdrop-filter: blur(14px);
+          backdrop-filter: blur(14px);
+}
+
+.lift {
+  transition: transform 300ms cubic-bezier(.2,.7,.2,1), border-color 300ms, box-shadow 300ms;
+}
+.lift:hover {
+  transform: translateY(-3px);
+  border-color: rgb(143 180 255 / 0.28);
+  box-shadow: 0 24px 60px -28px rgb(50 106 204 / 0.65);
+}
+
+/* ---------- The Cleo logo with its pixel scan ----------
+   A port of Studio's LogoMark (Engine: app-kit/src/feedback/logoLoader.css). The sharp logo at rest, a
+   pixelated band of light (brand/logo-pixel.png, 30 columns, laid over logo.png's exact box) that crosses it
+   once per .is-scanning, and a breathing halo cut to the logo's silhouette. --cleo-sweep inherits, so
+   every layer moves on the one clock that runs on the wrapper. */
+
+@property --cleo-sweep {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -25%;
+}
+
+.cleo-logo {
+  position: relative;
+  isolation: isolate;
+  --cleo-band: 22%;
+}
+.cleo-logo.is-scanning {
+  animation: cleo-sweep 1.25s cubic-bezier(.45,.05,.35,1) 1;
+}
+.cleo-logo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.cleo-logo .cleo-size { visibility: hidden; }
+.cleo-logo .cleo-rest,
+.cleo-logo .cleo-band,
+.cleo-logo .cleo-halo,
+.cleo-logo .cleo-band-glow {
+  position: absolute;
+  inset: 0;
+}
+.cleo-logo .cleo-rest img,
+.cleo-logo .cleo-band img { height: 100%; }
+.cleo-logo .cleo-band img { image-rendering: pixelated; }
+
+.cleo-logo .cleo-rest {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--cleo-sweep) - var(--cleo-band)), transparent var(--cleo-sweep), #000 calc(var(--cleo-sweep) + var(--cleo-band)));
+          mask-image: linear-gradient(90deg, #000 calc(var(--cleo-sweep) - var(--cleo-band)), transparent var(--cleo-sweep), #000 calc(var(--cleo-sweep) + var(--cleo-band)));
+}
+.cleo-logo .cleo-band,
+.cleo-logo .cleo-band-glow {
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--cleo-sweep) - var(--cleo-band)), #000 var(--cleo-sweep), transparent calc(var(--cleo-sweep) + var(--cleo-band)));
+          mask-image: linear-gradient(90deg, transparent calc(var(--cleo-sweep) - var(--cleo-band)), #000 var(--cleo-sweep), transparent calc(var(--cleo-sweep) + var(--cleo-band)));
+}
+
+.cleo-logo .cleo-halo {
+  z-index: -1;
+  transform: scale(1.06);
+  filter: blur(var(--cleo-halo-blur, 36px));
+  opacity: 0.55;
+  animation: cleo-breathe 5s ease-in-out infinite;
+}
+.cleo-logo .cleo-band-glow {
+  z-index: -1;
+  transform: scale(1.04);
+  filter: blur(calc(var(--cleo-halo-blur, 36px) / 3));
+  opacity: 0;
+  transition: opacity 200ms;
+}
+.cleo-logo.is-scanning .cleo-band-glow { opacity: 0.95; }
+.cleo-logo .cleo-halo i,
+.cleo-logo .cleo-band-glow i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--color-edge), var(--color-primary) 55%, var(--color-glow));
+  -webkit-mask: url("/brand/logo.webp") center / contain no-repeat;
+          mask: url("/brand/logo.webp") center / contain no-repeat;
+}
+
+@keyframes cleo-sweep {
+  from { --cleo-sweep: -25%; }
+  to { --cleo-sweep: 125%; }
+}
+@keyframes cleo-breathe {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.75; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.animate-float { animation: float 7s ease-in-out infinite; }
+
+/* ---------- Marquee ---------- */
+
+.marquee {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 60s) linear infinite;
+}
+.marquee-track.reverse { animation-direction: reverse; }
+.marquee:hover .marquee-track { animation-play-state: paused; }
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* ---------- Reveal on scroll ---------- */
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity 700ms cubic-bezier(.2,.7,.2,1), transform 700ms cubic-bezier(.2,.7,.2,1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Media crossfade ---------- */
+
+.fade-slide {
+  transition: opacity 900ms ease, transform 6s ease-out;
+}
+
+/* ---------- Dialog ---------- */
+
+dialog.pitch {
+  margin: auto;
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+}
+dialog.pitch::backdrop {
+  background: rgb(3 4 8 / 0.72);
+  -webkit-backdrop-filter: blur(6px);
+          backdrop-filter: blur(6px);
+}
+dialog.pitch[open] {
+  animation: dialog-in 260ms cubic-bezier(.2,.7,.2,1);
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .marquee-track,
+  .animate-float,
+  .cleo-logo .cleo-halo,
+  .cleo-logo.is-scanning { animation: none; }
+  .fade-slide { transition: opacity 300ms ease; }
+  dialog.pitch[open] { animation: none; }
+}

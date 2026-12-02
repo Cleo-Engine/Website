@@ -25,3 +25,8 @@ dist-ssr
 
 # Firebase
 .firebase/
+
+# The media Worker: wrangler's own state, and the footage npm run media makes (published to the `media` release by
+# npm run media:publish, so git never carries it)
+cdn/.wrangler/
+cdn/media/

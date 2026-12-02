@@ -2,12 +2,14 @@
 //
 //   npm run media                     (or: node scripts/media.mjs [path/to/Engine])
 //   npm run media -- --captures       (media-src/ only)
+//   npm run media -- --only=<name>    (just the outputs named so, e.g. --only=valley-backdrop)
 //
 // Captures in media-src/ (full-size screen recordings and screenshots) become H.264 MP4s at a web size with a WebP
 // poster from a chosen moment, and WebP stills. The Engine's GIFs become H.264 MP4s (a tenth of the bytes, and they
 // loop the same way) with a WebP poster from their first frame; its stills become WebP. Everything lands in
-// public/media/. The page lists what it shows in src/content/media.ts: add a source here, run this, then add its
-// entry there. Needs ffmpeg with libx264 and libwebp on PATH.
+// cdn/media/, which the media Worker serves from Cloudflare (cdn/wrangler.toml), never Firebase. The page lists what
+// it shows in src/content/media.ts: add a source here, run this, then add its entry there. Needs ffmpeg with libx264
+// and libwebp on PATH.
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, statSync } from 'node:fs';
@@ -15,12 +17,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const args = process.argv.slice(2);
-const capturesOnly = args.includes('--captures');
+const only = args.find(a => a.startsWith('--only='))?.slice('--only='.length);
+const capturesOnly = args.includes('--captures') || only !== undefined;
+/** Whether this run makes the output `name`: every one, unless --only names another. */
+const wanted = name => only === undefined || only === name;
 const page = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const engine = path.resolve(args.find(a => !a.startsWith('--')) ?? path.join(page, '..', 'Engine'));
 const docsMedia = path.join(engine, 'docs', 'media');
 const captures = path.join(page, 'media-src');
-const out = path.join(page, 'public', 'media');
+const out = path.join(page, 'cdn', 'media');
 
 /** Studio and Creator screen recordings in media-src/: [file, output name, max width, poster time in s, crf]. */
 const captureClips = [
@@ -29,6 +34,22 @@ const captureClips = [
   ['AI.mp4', 'sandbox-ai', 1280, 3, 25],
   ['fluids.mp4', 'creator-fx-smoke', 1600, 8, 22],
   ['foliage.mp4', 'creator-foliage-grass', 1600, 8, 25],
+];
+
+/**
+ * Full-bleed background loops in media-src/: [file, output name, crop, start in s, sizes]. The crop takes off the
+ * capture's letterbox bars, so the loop can fill any box. The loop starts at `start` (past the capture's fade in from
+ * black, so the first play opens on a picture, not a flash of black), and the poster is that same frame. Each size is
+ * [max width, crf, max bitrate, file suffix]: the page picks one by screen width, so a phone does not download the
+ * desktop file. The max bitrate keeps the largest under the 25 MiB a Cloudflare static asset may be; the source
+ * itself is ~6 Mbit/s, so a lower crf would only re-encode its own noise.
+ */
+const backdrops = [
+  ['Cleo Valley.mp4', 'valley-backdrop', 'crop=1920:840:0:120', 0.25, [
+    [1920, 22, '3000k', ''],
+    [1280, 24, '1600k', '-1280'],
+    [960, 26, '900k', '-960'],
+  ]],
 ];
 
 /** Studio screenshots in media-src/: [file, output name, max width]. Full width, so the UI's text stays sharp. */
@@ -78,6 +99,7 @@ mkdirSync(out, { recursive: true });
 // ---------- media-src/ ----------
 
 for (const [file, name, maxWidth, posterAt, crf] of captureClips) {
+  if (!wanted(name)) continue;
   const src = path.join(captures, file);
   if (!existsSync(src)) { console.warn(`skip ${name}: no ${src}`); continue; }
   const mp4 = path.join(out, `${name}.mp4`);
@@ -90,7 +112,27 @@ for (const [file, name, maxWidth, posterAt, crf] of captureClips) {
   console.log(`${name}: ${size(src)} -> ${size(mp4)} mp4, poster ${size(poster)}`);
 }
 
+for (const [file, name, crop, start, sizes] of backdrops) {
+  if (!wanted(name)) continue;
+  const src = path.join(captures, file);
+  if (!existsSync(src)) { console.warn(`skip ${name}: no ${src}`); continue; }
+  for (const [maxWidth, crf, maxRate, suffix] of sizes) {
+    const mp4 = path.join(out, `${name}${suffix}.mp4`);
+    const bufSize = `${parseInt(maxRate, 10) * 2}k`;
+    ffmpeg(['-ss', String(start), '-i', src, '-vf', `${crop},scale='min(${maxWidth},iw)':-2:flags=lanczos,fps=30`, '-c:v', 'libx264',
+      '-preset', 'slower', '-crf', String(crf), '-maxrate', maxRate, '-bufsize', bufSize, '-pix_fmt', 'yuv420p',
+      '-movflags', '+faststart', '-an', mp4]);
+    console.log(`${name}${suffix}: ${size(src)} -> ${size(mp4)} mp4`);
+  }
+  // One poster, at the largest size: the frame the loop opens on, so playback starting is not a jump.
+  const poster = path.join(out, `${name}.webp`);
+  ffmpeg(['-ss', String(start), '-i', src, '-frames:v', '1', '-vf', `${crop},scale='min(${sizes[0][0]},iw)':-2:flags=lanczos`,
+    '-c:v', 'libwebp', '-quality', '82', poster]);
+  console.log(`${name}: poster ${size(poster)}`);
+}
+
 for (const [file, name, maxWidth] of captureStills) {
+  if (!wanted(name)) continue;
   const src = path.join(captures, file);
   if (!existsSync(src)) { console.warn(`skip ${name}: no ${src}`); continue; }
   webpStill(src, name, maxWidth);

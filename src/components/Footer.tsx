@@ -37,7 +37,7 @@ export function Footer() {
             is open source.
           </p>
           <a {...newTab} href={site.github.url} className='mt-5 inline-flex items-center gap-2 text-sm text-muted transition hover:text-white'>
-            <GithubIcon size={16} /> arielriveros/cleo
+            <GithubIcon size={16} /> {site.github.owner}/{site.github.repo}
           </a>
         </div>
         {columns.map(col => (

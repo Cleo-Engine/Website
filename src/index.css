@@ -2,6 +2,7 @@
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/space-grotesk";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/outfit";
 
 /* Cleo Studio's palette (Engine: applications/app-kit/src/styles/theme.css), deepened for a page. */
 @theme {
@@ -23,6 +24,8 @@
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Space Grotesk Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, Consolas, monospace;
+  /* The CLEO ENGINE name itself: the hero's title and the wordmark in the top bar and footer. */
+  --font-brand: "Outfit Variable", "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer base {
@@ -315,8 +318,8 @@ dialog.lightbox[open] {
   .reveal { opacity: 1; transform: none; transition: none; }
   .marquee-track,
   .animate-float,
-  .cleo-logo .cleo-halo,
-  .cleo-logo.is-scanning { animation: none; }
+  .cleo-logo .cleo-halo { animation: none; }
+  /* The logo's pixel scan is left running: a one-off sweep, and the owner's call (see Logo.tsx). */
   .fade-slide { transition: opacity 300ms ease; }
   .tour-in { animation: none; }
   dialog.lightbox[open] { animation: none; }

@@ -1,7 +1,11 @@
-# cleoengine.com on Firebase Hosting.
+# cleoengine.com on Firebase Hosting, its pictures and clips on Cloudflare.
 #
-#   pull request to main ─► build            (lint, typecheck, vite build; nothing deployed)
-#   push to main / manual ─► build ─► deploy  (the Firebase project's default site, live)
+#   pull request to main ─► build                    (lint, typecheck, vite build; nothing deployed)
+#   push to main / manual ─► build ─► media ─► deploy  (the media Worker, then the Firebase project's default site)
+#
+# The footage is not in the build: it is on this repository's rolling `media` release (npm run media:publish), and
+# the page loads it through the media Worker (cdn/), so Firebase Hosting's transfer carries only the page itself. The
+# Worker deploys first, so a page never goes live pointing at a Worker that cannot serve it.
 #
 # The project has three sites: cleoengine.com is this page, on the project's DEFAULT site (firebase.json names no
 # site); studio.cleoengine.com and creator.cleoengine.com are the Engine repository's, on sites it names, so the two
@@ -37,9 +41,9 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
-      # tsc -b, then vite build: dist/ with the home page, /downloads/ and 404.html. public/media and public/brand
-      # are committed (made locally by npm run media / npm run brand from the Engine repository), so CI needs
-      # neither ffmpeg nor the Engine.
+      # tsc -b, then vite build: dist/ with the home page, /downloads/ and 404.html. public/brand is committed (made
+      # locally by npm run brand), and the footage is already on the `media` release (npm run media:publish), so CI
+      # needs neither ffmpeg nor the Engine. tsc fails on a media name src/content/media-files.json does not list.
       - run: npm run build
 
       - name: Upload the site
@@ -50,9 +54,41 @@ jobs:
           path: dist
           if-no-files-found: error
 
+  # The media Worker (cdn/worker.mjs): passes the `media` release's files through with the headers a page needs.
+  # Needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, the same two secrets the Engine repository's examples
+  # Worker deploys with. Said plainly when one is missing; the Firebase deploy then waits for them.
+  media:
+    name: Deploy the media Worker
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Cloudflare settings
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          [ "$HAS_TOKEN" = true ] || { echo "::error title=No Cloudflare token::set the repository secret CLOUDFLARE_API_TOKEN (the Engine repository's)"; exit 1; }
+          [ "$HAS_ACCOUNT" = true ] || { echo "::error title=No Cloudflare account::set the repository secret CLOUDFLARE_ACCOUNT_ID (the Engine repository's)"; exit 1; }
+
+      - name: Check that the page's footage is published
+        run: |
+          node -e "
+            const files = Object.values(require('./src/content/media-files.json'));
+            if (!files.length) { console.log('::error::src/content/media-files.json is empty: run npm run media:publish'); process.exit(1) }
+            console.log(files.length + ' published files named')"
+
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: cdn
+
   deploy:
     name: Deploy to cleoengine.com
-    needs: build
+    needs: [build, media]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:

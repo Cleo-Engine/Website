@@ -7,12 +7,17 @@ export const site = {
   /** The downloads subpage, a page of its own (downloads/index.html). */
   downloadsPath: '/downloads/',
   homePath: '/',
+  /**
+   * Where the page's pictures and clips are served from: the media Worker on Cloudflare (cdn/, deployed by
+   * deploy.yml), so they never count against Firebase Hosting's transfer. In dev, Vite serves cdn/media itself.
+   */
+  mediaUrl: 'https://cleo-media.cleoengine.workers.dev',
 
   github: {
-    owner: 'arielriveros',
+    owner: 'Cleo-Engine',
     repo: 'cleo',
-    url: 'https://github.com/arielriveros/cleo',
-    releasesUrl: 'https://github.com/arielriveros/cleo/releases',
+    url: 'https://github.com/Cleo-Engine/cleo',
+    releasesUrl: 'https://github.com/Cleo-Engine/cleo/releases',
     /** The rolling release that carries the Cleo Companion's installers (Engine: release.yml, companion-publish). */
     companionTag: 'companion',
   },

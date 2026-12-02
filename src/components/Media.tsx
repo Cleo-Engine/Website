@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
-import type { Media as MediaItem, VideoMedia } from '../content/media'
+import type { BackdropMedia, Media as MediaItem, VideoMedia } from '../content/media'
 import { useInView, useReducedMotion, useSwipe } from '../lib/hooks'
 import { cn } from '../lib/cn'
 import { ExpandButton, Lightbox } from './Lightbox'
@@ -61,6 +61,73 @@ export function LoopVideo({
         )}
       >
         {wanted ? <Pause size={14} /> : <Play size={14} className='translate-x-px' />}
+      </button>
+    </div>
+  )
+}
+
+/**
+ * A muted loop filling its box behind content, such as the hero's. It is decorative (hidden from screen readers),
+ * plays only while on screen, and picks the first of its sources whose media query matches. `children` are drawn
+ * over it (scrims, tints); the pause button sits on top of them, always visible, since nothing else can stop a
+ * background. Under reduced motion it waits on its poster unless `playUnderReducedMotion`.
+ */
+export function BackdropVideo({
+  backdrop,
+  className,
+  children,
+  playUnderReducedMotion = false,
+  buttonClassName,
+}: {
+  backdrop: BackdropMedia
+  className?: string
+  children?: ReactNode
+  playUnderReducedMotion?: boolean
+  buttonClassName?: string
+}) {
+  const reduced = useReducedMotion()
+  const [ref, inView] = useInView<HTMLDivElement>()
+  const video = useRef<HTMLVideoElement>(null)
+  const [choice, setChoice] = useState<'auto' | 'play' | 'pause'>('auto')
+  const wanted = choice === 'play' || (choice === 'auto' && (!reduced || playUnderReducedMotion))
+  const playing = inView && wanted
+
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    if (playing) v.play().catch(() => { /* autoplay refused: the poster stays */ })
+    else v.pause()
+  }, [playing])
+
+  return (
+    <div ref={ref} className={cn('absolute inset-0', className)}>
+      <video
+        ref={video}
+        poster={backdrop.poster}
+        width={backdrop.width}
+        height={backdrop.height}
+        muted
+        loop
+        playsInline
+        preload='auto'
+        aria-hidden
+        tabIndex={-1}
+        className='absolute inset-0 h-full w-full object-cover'
+      >
+        {backdrop.sources.map(s => <source key={s.src} src={s.src} media={s.media} type='video/mp4' />)}
+      </video>
+      {children}
+      <button
+        type='button'
+        onClick={() => setChoice(wanted ? 'pause' : 'play')}
+        aria-label={wanted ? 'Pause the background video' : 'Play the background video'}
+        title={wanted ? 'Pause the background video' : 'Play the background video'}
+        className={cn(
+          'absolute z-10 grid size-9 place-items-center rounded-full border border-white/15 bg-black/45 text-white/85 backdrop-blur transition hover:bg-black/70 hover:text-white',
+          buttonClassName,
+        )}
+      >
+        {wanted ? <Pause size={15} aria-hidden /> : <Play size={15} className='translate-x-px' aria-hidden />}
       </button>
     </div>
   )

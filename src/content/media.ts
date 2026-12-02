@@ -1,9 +1,29 @@
 /**
- * Every picture and clip the page shows. Files live in public/media/ and are made by
- * `npm run media` (scripts/media.mjs) from the Studio captures in media-src/ and the Engine repository's
- * captures. To add one: list its source in scripts/media.mjs, run it, then add an entry here with the size
- * ffprobe reports.
+ * Every picture and clip the page shows. `npm run media` (scripts/media.mjs) makes them in cdn/media/ from the Studio
+ * captures in media-src/ and the Engine repository's captures; `npm run media:publish` puts them on this repository's
+ * rolling `media` release under content-hashed names and records those in media-files.json. The page loads them
+ * through the media Worker on Cloudflare (cdn/worker.mjs), never from Firebase Hosting, so their bytes never count
+ * against the site's transfer.
+ *
+ * To add one: list its source in scripts/media.mjs, run it and `npm run media:publish`, then add an entry here with
+ * the size ffprobe reports. A name media-files.json does not have is a type error, so nothing ships unpublished.
  */
+
+import files from './media-files.json'
+import { site } from './site'
+
+/** A file the page can show: one media:publish has put on the release. */
+type File = keyof typeof files
+/** The published files with this extension, named without it. */
+type Stem<Ext extends string, F = File> = F extends `${infer S}${Ext}` ? S : never
+
+/**
+ * Where the Worker is: site.mediaUrl, unless VITE_MEDIA_URL says otherwise (a build tested against `wrangler dev`).
+ * In dev, /media is the dev server's (vite.config.ts): cdn/media's own files when they are there, else a redirect to
+ * the Worker.
+ */
+const BASE = import.meta.env.VITE_MEDIA_URL || site.mediaUrl
+const at = (file: File) => (import.meta.env.DEV ? `/media/${file}` : `${BASE}/${files[file]}`)
 
 export type VideoMedia = {
   kind: 'video'
@@ -24,18 +44,18 @@ export type ImageMedia = {
 
 export type Media = VideoMedia | ImageMedia
 
-const video = (name: string, width: number, height: number, alt: string): VideoMedia => ({
+const video = (name: Stem<'.mp4'> & Stem<'.webp'>, width: number, height: number, alt: string): VideoMedia => ({
   kind: 'video',
-  src: `/media/${name}.mp4`,
-  poster: `/media/${name}.webp`,
+  src: at(`${name}.mp4`),
+  poster: at(`${name}.webp`),
   width,
   height,
   alt,
 })
 
-const image = (name: string, width: number, height: number, alt: string): ImageMedia => ({
+const image = (name: Stem<'.webp'>, width: number, height: number, alt: string): ImageMedia => ({
   kind: 'image',
-  src: `/media/${name}.webp`,
+  src: at(`${name}.webp`),
   width,
   height,
   alt,
@@ -71,3 +91,28 @@ export const media = {
   debugViews: image('debug-views', 1280, 800, 'The renderer’s debug channels on one view: final image, albedo, normals and shadow cascades'),
   sandboxCover: image('sandbox-cover', 1600, 900, 'The Sandbox example at sunset: ramps, stairs, crates, mannequins and a car'),
 } satisfies Record<string, Media>
+
+/**
+ * A full-bleed loop behind content (the hero's): decorative, so no alt text. Its sources are the same footage at
+ * different sizes, the first whose `media` query matches is played, so a phone does not download the desktop file.
+ */
+export type BackdropMedia = {
+  poster: string
+  width: number
+  height: number
+  sources: { src: string; media?: string }[]
+}
+
+export const backdrops = {
+  /** The Valley's cinematic tour, its letterbox bars cropped off (media-src/Cleo Valley.mp4): full size on wide screens. */
+  valley: {
+    poster: at('valley-backdrop.webp'),
+    width: 1920,
+    height: 840,
+    sources: [
+      { src: at('valley-backdrop-960.mp4'), media: '(max-width: 767px)' },
+      { src: at('valley-backdrop-1280.mp4'), media: '(max-width: 1279px)' },
+      { src: at('valley-backdrop.mp4') },
+    ],
+  },
+} satisfies Record<string, BackdropMedia>

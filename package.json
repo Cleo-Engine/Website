@@ -11,6 +11,7 @@
     "lint": "oxlint",
     "typecheck": "tsc -b",
     "media": "node scripts/media.mjs",
+    "media:publish": "node scripts/media-publish.mjs",
     "brand": "python -I scripts/brand.py",
     "deploy": "node --env-file-if-exists=.env.local scripts/deploy.mjs",
     "deploy:preview": "node --env-file-if-exists=.env.local scripts/deploy.mjs --preview"
@@ -18,6 +19,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
+    "@fontsource-variable/outfit": "^5.3.0",
     "@fontsource-variable/space-grotesk": "^5.3.0",
     "lucide-react": "^1.84.0",
     "react": "^19.3.1",

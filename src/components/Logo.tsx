@@ -1,5 +1,4 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { useReducedMotion } from '../lib/hooks'
 import { cn } from '../lib/cn'
 
 const LOGO = '/brand/logo.webp'
@@ -7,7 +6,9 @@ const PIXELS = '/brand/logo-pixel.png'
 
 /**
  * The Cleo logo with Studio's pixel scan: a band of the 30-column logo crosses the sharp one, once on
- * load (`scanOnMount`), each time the pointer comes over it, and every `scanEvery` ms if given.
+ * load (`scanOnMount`), each time the pointer comes over it, and every `scanEvery` ms if given. The scan is the
+ * logo's signature, so it runs under reduced motion too (the owner's call, as for the hero's background): it is a
+ * one-second sweep across a still logo, never a loop.
  */
 export function CleoLogo({
   className,
@@ -26,16 +27,14 @@ export function CleoLogo({
   /** What a screen reader hears; empty hides the logo from them (when a link around it is named). */
   label?: string
 }) {
-  const reduced = useReducedMotion()
   const [scanning, setScanning] = useState(false)
 
   useEffect(() => {
-    if (reduced) return
     const timers: number[] = []
     if (scanOnMount) timers.push(window.setTimeout(() => setScanning(true), 450))
     if (scanEvery) timers.push(window.setInterval(() => setScanning(true), scanEvery))
     return () => timers.forEach(t => window.clearTimeout(t))
-  }, [reduced, scanOnMount, scanEvery])
+  }, [scanOnMount, scanEvery])
 
   const style = haloBlur ? ({ '--cleo-halo-blur': haloBlur } as CSSProperties) : undefined
 
@@ -46,7 +45,7 @@ export function CleoLogo({
       aria-hidden={label ? undefined : true}
       className={cn('cleo-logo', scanning && 'is-scanning', className)}
       style={style}
-      onMouseEnter={() => { if (!reduced) setScanning(true) }}
+      onMouseEnter={() => setScanning(true)}
       onAnimationEnd={e => { if (e.animationName === 'cleo-sweep') setScanning(false) }}
     >
       {halo && <div className='cleo-halo' aria-hidden><i /></div>}
@@ -60,5 +59,5 @@ export function CleoLogo({
 
 /** The wordmark, as Studio's splash sets it: CLEO ENGINE, widely spaced. */
 export function Wordmark({ className }: { className?: string }) {
-  return <span className={cn('font-display font-semibold tracking-[0.3em]', className)}>CLEO ENGINE</span>
+  return <span className={cn('font-brand font-semibold tracking-[0.3em]', className)}>CLEO ENGINE</span>
 }

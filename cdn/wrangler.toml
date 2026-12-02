@@ -1,0 +1,17 @@
+# The media Worker (worker.mjs): the page's pictures and clips, from this repository's rolling `media` release
+# (published by `npm run media:publish`), served from Cloudflare so none of their bytes count against Firebase
+# Hosting's transfer. The page builds its media URLs from site.mediaUrl (src/content/site.ts), this Worker's URL.
+#
+# Deployed by .github/workflows/deploy.yml (the `media` job, before the Firebase deploy), or by hand:
+# `npx wrangler deploy` here. On the free plan: 100k requests a day, and no limit on a response's size (the body is
+# streamed through). Same Cloudflare account as the Engine's examples Worker (cleo-examples.cleoengine.workers.dev).
+# If cleoengine.com's DNS moves to Cloudflare, it can serve media.cleoengine.com instead of its workers.dev URL:
+#   routes = [{ pattern = "media.cleoengine.com", custom_domain = true }]
+name = "cleo-media"
+main = "worker.mjs"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+REPO = "Cleo-Engine/Website"
+TAG = "media"

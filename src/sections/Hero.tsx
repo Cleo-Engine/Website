@@ -9,11 +9,9 @@ import { site } from '../content/site'
 import { stats } from '../content/tech'
 import { newTab } from '../lib/links'
 
-const reel = [
-  { media: media.valleyHero, caption: 'The Valley: a physical sky over terrain foliage and translucent leaves.' },
-  { media: media.editorOverview, caption: 'Cleo Studio with the Valley open.' },
-  { media: media.dungeonTorches, caption: 'The Dungeon: torch light in real lumens, metered like a camera.' },
-  { media: media.sandboxCover, caption: 'The Sandbox at sunset: locomotion, a drivable car, ragdolls.' },
+/** The showcase under the headline: Studio with the Valley open, shown whole and without a caption. */
+const showcase = [
+  { media: media.sceneEditor, caption: 'Cleo Studio with the Valley open: a split viewport over the hamlet, and the wind’s settings.' },
 ]
 
 const badges = ['WebGPU', 'WebGL 2', 'TypeScript', 'Jolt Physics', 'Web and desktop']
@@ -74,10 +72,10 @@ export function Hero() {
         </Reveal>
       </div>
 
-      {/* The showreel: large stills of the examples and Studio, drifting and crossfading. */}
+      {/* The showcase: Studio itself, the whole window. */}
       <Reveal delay={200} className='relative mx-auto mt-16 max-w-6xl px-5 sm:mt-20 sm:px-8'>
         <div className='absolute inset-x-10 -top-10 bottom-10 -z-10 rounded-[3rem] bg-primary/30 blur-3xl' aria-hidden />
-        <MediaReel items={reel} interval={5500} frameClassName='aspect-[16/8.4]' priority />
+        <MediaReel items={showcase} frameClassName='aspect-[1918/1030]' showCaption={false} priority />
       </Reveal>
 
       <div className='mx-auto mt-16 max-w-6xl px-5 pb-8 sm:px-8'>

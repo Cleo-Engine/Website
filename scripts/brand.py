@@ -3,12 +3,11 @@
     npm run brand            (or: python -I scripts/brand.py [path/to/Cleo-glass.png])
 
 Writes public/brand/:
-  logo.png        the colour logo trimmed to its artwork, long side 960 px, 4 px transparent margin
-  logo.webp       the same, lossy with alpha: what the page draws
+  logo.webp       the colour logo trimmed to its artwork, long side 960 px, 4 px transparent margin, lossy with alpha
   logo-pixel.png  the same canvas area-averaged to 30 columns, for the pixel-scan effect (drawn with
-                  image-rendering: pixelated over logo.png's box, so the two line up exactly)
-  favicon-32.png, icon-192.png, icon-512.png   square icons, artwork at 90 %
-  og.jpg          1200 x 630 social card: the logo over the Valley still
+                  image-rendering: pixelated over logo.webp's box, so the two line up exactly)
+  favicon-32.png, icon-192.png   square icons, artwork at 90 %
+  og.jpg          1200 x 630 social card: the logo over the Valley still (the Engine's docs/media/valley-hero.jpg)
   logo-creator.webp  the Creator's mark, the logo's clear glass (Cleo.png beside the master), long side 240 px
 
 The same recipe as the Engine's tools/brandIcons.mjs, so the page and the apps carry the same mark.
@@ -22,6 +21,8 @@ from PIL import Image, ImageDraw, ImageFont
 PAGE = Path(__file__).resolve().parent.parent
 # The blue glass logo, which the Engine's tools/brandIcons.mjs makes from the clear master (Cleo.png) beside it.
 DEFAULT_MASTER = PAGE.parent / "Engine" / "applications" / "app-kit" / "src" / "assets" / "logo" / "Cleo-glass.png"
+# The still behind the social card.
+OG_BACKDROP = PAGE.parent / "Engine" / "docs" / "media" / "valley-hero.jpg"
 OUT = PAGE / "public" / "brand"
 
 LOGO_LONG = 960
@@ -98,17 +99,16 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
 
     logo = logo_canvas(art, LOGO_LONG, MARGIN)
-    logo.save(OUT / "logo.png", optimize=True)
-    # What the page draws: a tenth of the PNG's bytes, alpha kept.
+    # What the page draws: a tenth of a PNG's bytes, alpha kept.
     logo.save(OUT / "logo.webp", quality=90, method=6)
 
     rows = round(PIXEL_COLS * logo.height / logo.width)
     logo.resize((PIXEL_COLS, rows), Image.Resampling.BOX).save(OUT / "logo-pixel.png", optimize=True)
 
-    for size, name in ((32, "favicon-32.png"), (192, "icon-192.png"), (512, "icon-512.png")):
+    for size, name in ((32, "favicon-32.png"), (192, "icon-192.png")):
         square_icon(art, size).save(OUT / name, optimize=True)
 
-    og_card(logo, PAGE / "public" / "media" / "valley-hero.jpg").save(OUT / "og.jpg", quality=86)
+    og_card(logo, OG_BACKDROP).save(OUT / "og.jpg", quality=86)
 
     # The Creator's mark: the clear glass master, as the Creator app uses it.
     bw_path = master_path.with_name("Cleo.png")

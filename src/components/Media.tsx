@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import type { Media as MediaItem, VideoMedia } from '../content/media'
-import { useInView, useReducedMotion } from '../lib/hooks'
+import { useInView, useReducedMotion, useSwipe } from '../lib/hooks'
 import { cn } from '../lib/cn'
+import { ExpandButton, Lightbox } from './Lightbox'
 
 /**
  * A muted clip on loop, the way a GIF plays, but only while it is on screen (and `active`). Under
@@ -94,8 +95,41 @@ export function MediaView({
 }
 
 /**
+ * Previous and next buttons on a frame's sides. They show while the mouse is over the frame (its `group/frame`) or
+ * while one has keyboard focus. Touch screens never show them: there a swipe on the frame does the same.
+ */
+export function FrameArrows({
+  onPrev,
+  onNext,
+  prevLabel = 'Previous',
+  nextLabel = 'Next',
+}: {
+  onPrev: () => void
+  onNext: () => void
+  prevLabel?: string
+  nextLabel?: string
+}) {
+  const button =
+    'absolute top-1/2 z-10 grid size-10 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-black/55 ' +
+    'text-white/90 backdrop-blur transition hover:scale-105 hover:bg-black/75 opacity-0 group-hover/frame:opacity-100 ' +
+    'focus-visible:opacity-100 pointer-coarse:hidden'
+  return (
+    <>
+      <button type='button' onClick={onPrev} aria-label={prevLabel} title={prevLabel} className={cn(button, 'left-3')}>
+        <ChevronLeft size={20} aria-hidden />
+      </button>
+      <button type='button' onClick={onNext} aria-label={nextLabel} title={nextLabel} className={cn(button, 'right-3')}>
+        <ChevronRight size={20} aria-hidden />
+      </button>
+    </>
+  )
+}
+
+/**
  * Several pictures and clips in one frame, crossfading every `interval` ms while the frame is on screen.
- * Stills drift in slowly; only the clip on show plays. The dots pick one by hand.
+ * Stills drift in slowly; only the clip on show plays. The dots, the arrows on the frame's sides (on hover) and a
+ * swipe (on touch screens) pick one by hand. `expandable` adds a button that opens the one on show at full size,
+ * and the reel waits until it is closed.
  */
 export function MediaReel({
   items,
@@ -104,6 +138,7 @@ export function MediaReel({
   frameClassName,
   showCaption = true,
   priority = false,
+  expandable = false,
 }: {
   items: { media: MediaItem; caption: string; fit?: 'cover' | 'contain' }[]
   interval?: number
@@ -111,23 +146,35 @@ export function MediaReel({
   frameClassName?: string
   showCaption?: boolean
   priority?: boolean
+  expandable?: boolean
 }) {
   const reduced = useReducedMotion()
   const [ref, inView] = useInView<HTMLDivElement>({ threshold: 0.25 })
   const [index, setIndex] = useState(0)
   const [hovered, setHovered] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const current = items[index]
+  const several = items.length > 1
+  const go = (step: number) => setIndex(i => (i + step + items.length) % items.length)
+  const swipe = useSwipe(() => go(-1), () => go(1))
 
   useEffect(() => {
-    if (!inView || reduced || hovered || items.length < 2) return
+    if (!inView || reduced || hovered || expanded || items.length < 2) return
     const t = window.setTimeout(() => setIndex(i => (i + 1) % items.length), interval)
     return () => window.clearTimeout(t)
-  }, [inView, reduced, hovered, index, interval, items.length])
+  }, [inView, reduced, hovered, expanded, index, interval, items.length])
 
   return (
     <figure ref={ref} className={cn('flex flex-col gap-3', className)}
             onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
-      <div className={cn('relative overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl shadow-black/50', frameClassName)}>
+      <div
+        className={cn(
+          'group/frame relative overflow-hidden rounded-2xl border border-white/10 bg-panel shadow-2xl shadow-black/50',
+          several && 'touch-pan-y',
+          frameClassName,
+        )}
+        {...(several ? swipe : {})}
+      >
         {items.map((item, i) => {
           const on = i === index
           return (
@@ -137,14 +184,17 @@ export function MediaReel({
               className={cn(
                 'fade-slide absolute inset-0',
                 on ? 'opacity-100' : 'pointer-events-none opacity-0',
-                item.media.kind === 'image' && (on && !reduced ? 'scale-[1.045]' : 'scale-100'),
+                // Stills drift in as they take their turn; a lone still is shown whole, edges included.
+                item.media.kind === 'image' && items.length > 1 && (on && !reduced ? 'scale-[1.045]' : 'scale-100'),
               )}
             >
-              <MediaView media={item.media} active={on} priority={priority && i === 0} fit={item.fit} />
+              <MediaView media={item.media} active={on && !expanded} priority={priority && i === 0} fit={item.fit} />
             </div>
           )
         })}
         <div className='pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-white/10 ring-inset' />
+        {expandable && <ExpandButton onClick={() => setExpanded(true)} className='absolute top-3 right-3 z-10' />}
+        {several && <FrameArrows onPrev={() => go(-1)} onNext={() => go(1)} />}
       </div>
       {(showCaption || items.length > 1) && (
         <figcaption className='flex items-start justify-between gap-4 px-1'>
@@ -165,6 +215,7 @@ export function MediaReel({
           )}
         </figcaption>
       )}
+      {expandable && <Lightbox item={expanded ? current : null} onClose={() => setExpanded(false)} />}
     </figure>
   )
 }

@@ -67,7 +67,7 @@ function ProductRow({ product, flip }: { product: Product; flip: boolean }) {
 
       <Reveal delay={120} className={cn('relative', flip && 'lg:order-1')}>
         <div className={cn('absolute inset-6 -z-10 rounded-[2.5rem] blur-3xl', a.glow)} aria-hidden />
-        <MediaReel items={product.reel} frameClassName='aspect-video' />
+        <MediaReel items={product.reel} frameClassName={product.frame ?? 'aspect-video'} expandable={product.expandable} />
       </Reveal>
     </article>
   )

@@ -1,10 +1,10 @@
 import { Footer } from '../components/Footer'
 import { Nav } from '../components/Nav'
-import { Examples } from '../sections/Examples'
+import { Addons } from '../sections/Addons'
 import { Gallery } from '../sections/Gallery'
 import { Hero } from '../sections/Hero'
-import { PitchBand } from '../sections/PitchBand'
 import { StartSection } from '../sections/StartSection'
+import { StudioTour } from '../sections/StudioTour'
 import { Suite } from '../sections/Suite'
 import { Technology } from '../sections/Technology'
 
@@ -18,11 +18,11 @@ export function Home() {
       <main id='main'>
         <Hero />
         <Suite />
+        <StudioTour />
+        <Addons />
         <Gallery />
         <Technology />
-        <Examples />
         <StartSection />
-        <PitchBand />
       </main>
       <Footer />
     </>

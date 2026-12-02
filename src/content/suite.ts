@@ -11,6 +11,10 @@ export type Product = {
   points: string[]
   /** Shown in turn, a few seconds each, in the row's frame. `contain` for clips with captions burnt in. */
   reel: { media: Media; caption: string; fit?: 'cover' | 'contain' }[]
+  /** The frame's aspect class, to suit the reel's footage; 16:9 when not given. */
+  frame?: string
+  /** An expand button opens the item on show at full size: for footage with UI text worth reading. */
+  expandable?: boolean
   link?: { label: string; href: string }
 }
 
@@ -31,9 +35,8 @@ export const products: Product[] = [
       'Multiplayer, save games and a full 2D pipeline built in',
     ],
     reel: [
-      { media: media.valleyRun, caption: 'The Valley in play: foliage in the wind, motion blur and a third-person camera rig.' },
-      { media: media.dungeonRun, caption: 'The Dungeon: photometric torch light, shadowed stone and a dodge roll.' },
-      { media: media.valleyHero, caption: 'A physical sky over terrain foliage and translucent leaves.' },
+      { media: media.sandboxAi, caption: 'The Sandbox in play: enemies on AI brains move between cover and shoot back, under a third-person camera.' },
+      { media: media.sandboxCover, caption: 'The Sandbox at sunset: ramps, stairs, mannequins and a drivable car.' },
     ],
     link: { label: 'Read the source on GitHub', href: 'github' },
   },
@@ -53,11 +56,11 @@ export const products: Product[] = [
       'Let an AI agent such as Claude Code work in Studio over MCP',
     ],
     reel: [
-      { media: media.editorOverview, caption: 'Studio with the Valley open: scene tree, viewport, inspector and assets.' },
-      { media: media.landscapeEditor, caption: 'Landscape mode: sculpt, paint and scatter foliage over a 2 km terrain.' },
+      { media: media.studioLandscape, caption: 'Landscape tools: sculpt, paint and scatter foliage with one brush, right where the hamlet stands.' },
       { media: media.debugViews, caption: 'Every buffer of the renderer, one click away: albedo, normals, cascades.' },
-      { media: media.foliageMaterial, caption: 'The material editor, here on a foliage material with wind and translucency.' },
+      { media: media.studioMaterials, caption: 'The material editor, here on a brass material from Poly Haven, redrawn with every slider.' },
     ],
+    expandable: true,
     link: { label: 'Open Studio in your browser', href: 'studio' },
   },
   {
@@ -75,10 +78,12 @@ export const products: Product[] = [
       'GPU compute on WebGPU, and every asset reproducible from its seed',
     ],
     reel: [
+      { media: media.creatorSmoke, caption: 'The FX Creator’s GPU solver: 1.1 million voxels of smoke and fire, flowing around a sphere you drag through it.' },
+      { media: media.creatorGrass, caption: 'The Foliage Creator: change the blade count or the clump radius and the grass regrows at once, three LOD levels included.' },
       { media: media.fireCreatorVsEngine, caption: 'The FX Creator’s live simulation, and the same fire baked into the engine.', fit: 'contain' },
-      { media: media.creatorFoliage, caption: 'The Foliage Creator growing an oak, with three LOD levels and an impostor.' },
-      { media: media.creatorFx, caption: 'A campfire simulated in the FX Creator’s volumetric fluid solver.' },
     ],
+    frame: 'aspect-[1600/756]',
+    expandable: true,
     link: { label: 'Open the Creator', href: 'creator' },
   },
 ]

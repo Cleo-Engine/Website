@@ -1,4 +1,33 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent, type RefObject } from 'react'
+
+/** How far a finger must travel sideways before a swipe counts, in CSS pixels. */
+const SWIPE_MIN = 40
+
+/**
+ * A sideways swipe on a touch screen: a finger that travels at least SWIPE_MIN px sideways, and clearly more sideways
+ * than up or down, calls `onPrev` (swiped to the right) or `onNext` (to the left). Spread the handlers on the element
+ * and give it `touch-action: pan-y` (`touch-pan-y`), so the page still scrolls up and down under the finger; a
+ * scroll cancels the pointer, and with it the swipe. The mouse is left out: it has the arrow buttons.
+ */
+export function useSwipe(onPrev: () => void, onNext: () => void) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  return {
+    onPointerDown: (e: ReactPointerEvent) => {
+      if (e.pointerType !== 'mouse') start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
+    },
+    onPointerUp: (e: ReactPointerEvent) => {
+      const s = start.current
+      start.current = null
+      if (!s || s.id !== e.pointerId) return
+      const dx = e.clientX - s.x
+      const dy = e.clientY - s.y
+      if (Math.abs(dx) < SWIPE_MIN || Math.abs(dx) < Math.abs(dy) * 1.2) return
+      if (dx > 0) onPrev()
+      else onNext()
+    },
+    onPointerCancel: () => { start.current = null },
+  }
+}
 
 const motionQuery = '(prefers-reduced-motion: reduce)'
 

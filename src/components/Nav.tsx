@@ -31,7 +31,7 @@ export function Nav({ page }: { page: 'home' | 'downloads' | 'other' }) {
           <Wordmark className='hidden text-[13px] sm:inline' />
         </a>
 
-        <ul className='ml-6 hidden items-center gap-1 md:flex'>
+        <ul className='ml-6 hidden items-center gap-1 lg:flex'>
           {nav.map(item => (
             <li key={item.href}>
               <a href={`${prefix}${item.href}`} className='rounded-full px-3.5 py-2 text-sm text-muted transition hover:bg-white/5 hover:text-white'>
@@ -51,7 +51,7 @@ export function Nav({ page }: { page: 'home' | 'downloads' | 'other' }) {
         </ul>
 
         <div className='ml-auto flex items-center gap-2'>
-          <a href={site.downloadsPath} className='grid size-9 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-white md:hidden' aria-label='Downloads'>
+          <a href={site.downloadsPath} className='grid size-9 place-items-center rounded-full text-muted hover:bg-white/5 hover:text-white lg:hidden' aria-label='Downloads'>
             <Download size={18} aria-hidden />
           </a>
           <StartBuildingMenu size='sm' align='right' label='Start building' />

@@ -50,7 +50,7 @@
 }
 
 /* ---------- Scrollbars ----------
-   A thin glass pill on no track, brighter under the pointer, for the page, the pitch dialog and its text box.
+   A thin glass pill on no track, brighter under the pointer, for the page and anything else that scrolls.
    Chromium and Safari draw it from the ::-webkit-scrollbar rules. Firefox only has the standard properties,
    which Chromium would also read and then ignore the pill, so those are set for Firefox alone. */
 
@@ -144,7 +144,7 @@
 
 /* ---------- The Cleo logo with its pixel scan ----------
    A port of Studio's LogoMark (Engine: app-kit/src/feedback/logoLoader.css). The sharp logo at rest, a
-   pixelated band of light (brand/logo-pixel.png, 30 columns, laid over logo.png's exact box) that crosses it
+   pixelated band of light (brand/logo-pixel.png, 30 columns, laid over logo.webp's exact box) that crosses it
    once per .is-scanning, and a breathing halo cut to the logo's silhouette. --cleo-sweep inherits, so
    every layer moves on the one clock that runs on the wrapper. */
 
@@ -265,26 +265,50 @@
   transition: opacity 900ms ease, transform 6s ease-out;
 }
 
+/* ---------- Studio tour ----------
+   The bar under the current tab is the tour's clock: when it fills, the tour moves on (animationend). Pausing it
+   pauses the tour, and it resumes where it stopped. */
+
+.tour-progress {
+  transform-origin: left;
+  animation: tour-progress var(--tour-duration, 7s) linear forwards;
+}
+.tour-progress.is-paused { animation-play-state: paused; }
+@keyframes tour-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.tour-in { animation: tour-in 450ms cubic-bezier(.2,.7,.2,1); }
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
 /* ---------- Dialog ---------- */
 
-dialog.pitch {
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+
+/* The lightbox: footage at full size, as wide as the window allows. */
+dialog.lightbox {
   margin: auto;
-  max-height: calc(100dvh - 2rem);
+  width: min(calc(100vw - 2rem), 1920px);
+  max-width: none;
+  max-height: calc(100dvh - 1rem);
   padding: 0;
   border: none;
   background: transparent;
   color: inherit;
+  overflow: visible;
 }
-dialog.pitch::backdrop {
-  background: rgb(3 4 8 / 0.72);
-  -webkit-backdrop-filter: blur(6px);
-          backdrop-filter: blur(6px);
+dialog.lightbox::backdrop {
+  background: rgb(3 4 8 / 0.88);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
 }
-dialog.pitch[open] {
+dialog.lightbox[open] {
   animation: dialog-in 260ms cubic-bezier(.2,.7,.2,1);
-}
-@keyframes dialog-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -294,5 +318,6 @@ dialog.pitch[open] {
   .cleo-logo .cleo-halo,
   .cleo-logo.is-scanning { animation: none; }
   .fade-slide { transition: opacity 300ms ease; }
-  dialog.pitch[open] { animation: none; }
+  .tour-in { animation: none; }
+  dialog.lightbox[open] { animation: none; }
 }

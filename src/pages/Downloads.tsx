@@ -66,19 +66,20 @@ export function Downloads() {
         </section>
 
         <section className='mx-auto mt-16 grid max-w-6xl gap-5 px-5 sm:px-8 lg:grid-cols-[1.3fr_1fr]'>
-          <Reveal className='glass rounded-2xl p-7'>
+          <Reveal id='companion' className='glass rounded-2xl p-7'>
             <div className='flex items-center gap-3'>
               <span className='grid size-11 place-items-center rounded-xl border border-white/10 bg-gradient-to-b from-highlight/40 to-edge/40 text-[#c3c3ff]'>
                 <Bot size={21} aria-hidden />
               </span>
               <div>
                 <h2 className='font-display text-xl font-semibold text-white'>Cleo Companion</h2>
-                <p className='text-sm text-muted'>Optional, for AI agents in the web Studio</p>
+                <p className='text-sm text-muted'>Optional, for AI agents in Studio</p>
               </div>
             </div>
             <p className='mt-5 text-sm leading-relaxed text-muted'>
-              A small tray app that lets an AI agent such as Claude Code work in the browser Studio on your machine: edit
-              scenes and scripts, take screenshots and press Play. The desktop Studio does not need it.
+              A small tray app that lets an AI agent such as Claude Code work in Studio on your machine: edit scenes and
+              scripts, take screenshots and press Play. The browser Studio and the desktop app both use it, and the
+              desktop app starts it by itself when a project opens.
             </p>
             <div className='mt-6 flex flex-wrap gap-3'>
               <CompanionButton state={companion} pattern={assetPatterns.companionWindows} label='Windows' icon={<WindowsIcon size={16} />} />

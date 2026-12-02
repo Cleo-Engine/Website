@@ -16,51 +16,50 @@ npm run deploy     # build, then deploy live to Firebase Hosting (see Deploying)
 
 | Path | What |
 |---|---|
-| `src/content/site.ts` | Every outside URL: Studio, Creator, GitHub repo, the pitch address and its form endpoint |
+| `src/content/site.ts` | Every outside URL (Studio, Creator, the GitHub repo) and the top bar's links |
 | `src/content/suite.ts` | The Engine / Studio / Creator rows and the "In motion" clips |
 | `src/content/tech.ts` | The technology cards, the marquee keywords and the stats strip |
-| `src/content/examples.ts` | The example projects |
+| `src/content/studio.ts` | The "Inside Studio" tour: one view per editor |
+| `src/content/addons.ts` | The addons section: Poly Haven, and the MCP server with Claude Code |
 | `src/content/media.ts` | Every picture and clip the page shows |
 | `src/sections/` | The home page's sections, top to bottom in `src/pages/Home.tsx` |
 | `src/pages/Downloads.tsx` | The downloads page |
 | `src/pages/NotFound.tsx` | The 404 page (`404.html`) |
 | `public/media/`, `public/brand/` | Footage and logo files (generated, see below) |
+| `media-src/` | The full-size Studio and Creator captures the footage is made from (not deployed) |
 
 Copy lives in `src/content/`. Each line there describes a feature in the Engine repository's docs, so check a new
 claim against the docs before adding it.
 
 ## Footage
 
-`npm run media` (`scripts/media.mjs`, needs ffmpeg) converts the Engine repository's captures
-(`../Engine/docs/media`, plus the Sandbox cover) into `public/media/`: each GIF becomes an H.264 MP4 with a WebP
-poster, and each still becomes WebP. To add a clip, list it in the script, run it, and add an entry to
-`src/content/media.ts` with the size ffprobe reports.
+`npm run media` (`scripts/media.mjs`, needs ffmpeg) makes `public/media/` from two sources:
+
+- **`media-src/`:** full-size screen recordings and screenshots of Studio and the Creator. Each recording becomes an
+  H.264 MP4 at 1280 or 1600 px with no audio, plus a WebP poster from a moment the script names. Each screenshot
+  becomes a WebP at its full width, so the UI's text stays sharp. `npm run media -- --captures` converts only these.
+- **The Engine repository's captures** (`../Engine/docs/media`, plus the Sandbox cover): each GIF becomes an H.264
+  MP4 with a WebP poster, and each still becomes WebP.
+
+To add a clip, put its source in `media-src/` or the Engine's docs, list it in the script, run it, and add an entry
+to `src/content/media.ts` with the size ffprobe reports. Keep sources out of `public/`: everything in it is
+deployed.
 
 Clips play muted on loop only while they are on screen. For visitors who ask for reduced motion they wait on
-their poster until someone presses play.
+their poster until someone presses play, and the Studio tour does not move on by itself. Footage of Studio and the
+Creator has an expand button that opens it full size in a lightbox. A frame that holds several (a suite row's reel,
+the Studio tour) shows previous and next arrows on its sides while the mouse is over it, and takes a sideways swipe
+on a touch screen.
 
-The captures date from 2026-10-31, before the rename to Studio, and the GIFs are about 520 px wide. Recapturing
-them at 1280 px or more (Engine: `npm run docs:media`) and rerunning `npm run media` would make them sharper.
-Island and Duskwell have no footage yet, so they show as compact cards.
+The Engine's captures date from 2026-10-31, before the rename to Studio, and its GIFs are about 520 px wide.
+Recapturing them at 1280 px or more (Engine: `npm run docs:media`) and rerunning `npm run media` would make them
+sharper. The `media-src/` captures are from 2026-12-01 and show the current Studio.
 
 ## Logo
 
 `npm run brand` (`scripts/brand.py`, needs Python with Pillow) makes `public/brand/` from the Engine's logo masters
 (`applications/app-kit/src/assets/logo/cleo_color.png` and `cleo_bw.png`): the trimmed logo, the 30-column pixel copy
 behind the pixel-scan effect (the same effect as Studio's splash screen), the favicons and the 1200×630 social card.
-
-## "Have a game in mind?"
-
-The form posts to [FormSubmit](https://formsubmit.co) (`site.pitchEndpoint`), which emails it to
-cleoengine@gmail.com. There is no server of ours involved.
-
-1. **Activate it once before launch.** The first submission makes FormSubmit send an "Activate Form" email to
-   cleoengine@gmail.com, and nothing is delivered until that link is clicked. Send a test pitch from the live site
-   and click the link.
-2. **Optional:** FormSubmit then offers a random alias for the address. Put it in `site.pitchEndpoint` in place of
-   the address to keep the address out of the page source.
-
-If FormSubmit fails, the dialog offers a `mailto:` link with the pitch filled in.
 
 ## Downloads
 
@@ -110,8 +109,6 @@ Any missing path gets `404.html`.
    - Then add `www.cleoengine.com`, set to redirect to `cleoengine.com`.
    - At GoDaddy, remove the parking records for the root domain. Add the A and TXT records the console lists.
    - Firebase issues the SSL certificate itself once DNS resolves, which can take up to a day.
-5. **The pitch form.** Send one pitch from the live site and click FormSubmit's activation link in
-   cleoengine@gmail.com (see "Have a game in mind?" above).
 
 `public/robots.txt` and `public/sitemap.xml` point search engines at `https://cleoengine.com/`. Add a page to
 the sitemap when you add one to `vite.config.ts`.

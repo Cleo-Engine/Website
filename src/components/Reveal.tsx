@@ -8,16 +8,19 @@ export function Reveal({
   className,
   delay = 0,
   as: Tag = 'div',
+  id,
 }: {
   children: ReactNode
   className?: string
   delay?: number
   as?: ElementType
+  id?: string
 }) {
   const [ref, inView] = useInView<HTMLElement>({ once: true, rootMargin: '0px 0px -10% 0px' })
   return (
     <Tag
       ref={ref}
+      id={id}
       className={cn('reveal', inView && 'is-visible', className)}
       style={delay ? ({ '--reveal-delay': `${delay}ms` } as CSSProperties) : undefined}
     >

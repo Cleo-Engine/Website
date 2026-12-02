@@ -16,19 +16,11 @@ export const site = {
     /** The rolling release that carries the Cleo Companion's installers (Engine: release.yml, companion-publish). */
     companionTag: 'companion',
   },
-
-  /** Where "Have a game in mind?" pitches go. */
-  pitchEmail: 'cleoengine@gmail.com',
-  /**
-   * FormSubmit's AJAX endpoint. The first pitch sent makes FormSubmit email the address above an
-   * "Activate Form" link; nothing is delivered until it is clicked. After activating, FormSubmit also
-   * offers a random alias: put it in place of the address here to keep the address out of the page.
-   */
-  pitchEndpoint: 'https://formsubmit.co/ajax/cleoengine@gmail.com',
 } as const
 
 export const nav = [
   { label: 'Suite', href: '#suite' },
+  { label: 'Studio', href: '#studio' },
+  { label: 'Addons', href: '#addons' },
   { label: 'Technology', href: '#technology' },
-  { label: 'Examples', href: '#examples' },
 ] as const
